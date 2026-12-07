@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Add seller{% endblock %}
+{% block title %}{% if seller %}Edit seller{% else %}Add seller{% endif %}{% endblock %}
 {% block content %}
-<header class="page-head"><h1>Add seller</h1></header>
+<header class="page-head"><h1>{% if seller %}Edit seller{% else %}Add seller{% endif %}</h1></header>
 <section class="panel form-panel">
   <form method="post" novalidate>
     {% csrf_token %}
@@ -10,7 +10,7 @@
     {% include "partials/field.html" with field=form.address %}
     {% include "partials/field.html" with field=form.notes %}
     <div class="actions">
-      <button type="submit" class="btn btn-primary">Save seller</button>
+      <button type="submit" class="btn btn-primary">{% if seller %}Save changes{% else %}Save seller{% endif %}</button>
       <a class="btn btn-ghost" href="{% url 'transactions:seller_list' %}">Cancel</a>
     </div>
   </form>

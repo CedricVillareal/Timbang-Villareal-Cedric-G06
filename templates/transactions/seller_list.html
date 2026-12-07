@@ -12,7 +12,7 @@
   {% if sellers %}
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Name</th><th>Contact</th><th>Address</th><th>Status</th><th>Added by</th></tr></thead>
+      <thead><tr><th>Name</th><th>Contact</th><th>Address</th><th>Status</th><th>Added by</th><th>Actions</th></tr></thead>
       <tbody>
       {% for s in sellers %}
         <tr>
@@ -21,6 +21,18 @@
           <td>{{ s.address|default:"-" }}</td>
           <td>{{ s.get_status_display }}</td>
           <td>{{ s.created_by.full_name }}</td>
+          <td>
+            {% if user.is_owner or s.created_by_id == user.id %}
+              <a class="btn btn-ghost btn-sm" href="{% url 'transactions:seller_edit' s.pk %}">Edit</a>
+            {% endif %}
+            {% if user.is_owner %}
+              <form method="post" action="{% url 'transactions:seller_toggle' s.pk %}" class="inline-form"
+                    {% if s.status == 'ACTIVE' %}onsubmit="return confirm('Deactivate this seller? They will no longer appear when recording purchases.');"{% else %}onsubmit="return confirm('Reactivate this seller?');"{% endif %}>
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost btn-sm">{% if s.status == "ACTIVE" %}Deactivate{% else %}Reactivate{% endif %}</button>
+              </form>
+            {% elif s.created_by_id != user.id %}-{% endif %}
+          </td>
         </tr>
       {% endfor %}
       </tbody>

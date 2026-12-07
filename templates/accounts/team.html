@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Team{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Team</h1>
+    <p class="sub">Change roles or deactivate accounts. The shop always keeps at least one active Owner.</p>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for m in members %}
+        <tr>
+          <td>{{ m.full_name }}{% if m == user %} (you){% endif %}</td>
+          <td>{{ m.username }}</td>
+          <td>{{ m.email }}</td>
+          <td>
+            {% if m == user %}
+              <span class="badge badge-{{ m.role|lower }}">{{ m.get_role_display }}</span>
+            {% else %}
+              <form method="post" action="{% url 'accounts:user_role' m.pk %}" class="inline-form">
+                {% csrf_token %}
+                <select name="role" aria-label="Role for {{ m.username }}">
+                  {% for value, label in role_choices %}
+                  <option value="{{ value }}" {% if m.role == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                
+              </form>
+            {% endif %}
+          </td>
+          <td>{% if m.is_active %}Active{% else %}Deactivated{% endif %}</td>
+          <td>
+            {% if m != user %}
+            <form method="post" action="{% url 'accounts:user_toggle' m.pk %}" class="inline-form"
+                  onsubmit="return confirm('{% if m.is_active %}Deactivate this account? The person will no longer be able to log in.{% else %}Reactivate this account?{% endif %}');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-ghost btn-sm">{% if m.is_active %}Deactivate{% else %}Reactivate{% endif %}</button>
+            </form>
+            {% else %}-{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

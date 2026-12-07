@@ -64,4 +64,5 @@ class ProfileForm(EmailUniquenessMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ("full_name", "email", "contact_number", "profile_photo")
-
+class RoleForm(forms.Form):
+    role = forms.ChoiceField(choices=User.Role.choices)
