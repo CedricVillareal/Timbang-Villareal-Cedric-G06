@@ -84,3 +84,26 @@ static/css/     timbang.css
 - `develop`: integration branch, created from `main`
 - `feature/<name>`: one branch per feature, created from `develop`
   (e.g. `feature/transaction-recording`)
+
+  ## Running the tests
+```
+python manage.py test
+```
+Django creates a temporary `test_...` database on your configured PostgreSQL/Supabase server,
+runs all tests, and removes it. Your real data is not touched. To run one app or one test:
+```
+python manage.py test transactions
+python manage.py test transactions.tests.VoidTests.test_owner_can_void_once
+```
+The tests cover valid and invalid purchases, login-required pages, role checks, blocked access
+to other users' records, voiding, seller management, registration, login, profile and team management.
+
+## Security and data integrity notes
+- `DEBUG`, the secret key and database credentials come from `.env`. `DEBUG` defaults to off.
+- Every state-changing action is POST-only with a CSRF token; deactivate and void ask for confirmation.
+- Roles are checked in the views (`role_required`), and records are looked up with `get_object_or_404`
+  so changing an ID in the URL cannot expose another user's data.
+- Saving or voiding a transaction runs in one database transaction (`transaction.atomic`).
+- Foreign keys use `PROTECT` so records cannot be orphaned; line items cascade from their transaction.
+- Custom 404, 500 and expired-form pages replace Django's debug pages when `DEBUG=False`.
+- `|safe` is used only on developer-written form help text, never on user input.
