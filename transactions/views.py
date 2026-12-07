@@ -121,10 +121,11 @@ def transaction_create(request):
 
     today = timezone.localdate()
     prices = [(m, m.price_on(today)) for m in Material.objects.filter(status=Material.Status.ACTIVE)]
+    price_map = {str(m.pk): str(p.price_per_unit) for m, p in prices if p}
     return render(
         request,
         "transactions/transaction_form.html",
-        {"form": form, "formset": formset, "prices": prices},
+        {"form": form, "formset": formset, "prices": prices, "price_map": price_map},
     )
 
 
