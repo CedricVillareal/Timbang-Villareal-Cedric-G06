@@ -50,7 +50,8 @@
 <section class="panel form-panel">
   <h2>Void this transaction</h2>
   <p class="sub">Transactions cannot be edited or deleted. If this one is wrong, void it with a reason. This cannot be undone.</p>
-  <form method="post" action="{% url 'transactions:void' txn.pk %}" novalidate>
+  <form method="post" action="{% url 'transactions:void' txn.pk %}" novalidate
+        onsubmit="return confirm('Void this transaction? This cannot be undone.');">
     {% csrf_token %}
     {% include "partials/field.html" with field=void_form.reason %}
     <button type="submit" class="btn btn-danger">Void transaction</button>

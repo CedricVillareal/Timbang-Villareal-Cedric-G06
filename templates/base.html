@@ -39,6 +39,19 @@
     {% block content %}{% endblock %}
   </main>
 </div>
+<script>
+  document.addEventListener("submit", function (event) {
+    var button = event.target.querySelector('button[type="submit"]');
+    if (button && !event.defaultPrevented) {
+      setTimeout(function () { button.disabled = true; }, 0);
+    }
+  });
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+      document.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = false; });
+    }
+  });
+</script>
 {% endblock %}
 </body>
 </html>
