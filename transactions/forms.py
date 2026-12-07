@@ -1,18 +1,20 @@
 import re
 from datetime import timedelta
 from decimal import Decimal
-
+from django.core.files.uploadedfile import UploadedFile
 from django import forms
 from django.forms import BaseFormSet, formset_factory
 from django.utils import timezone
 
 from .models import Material, Seller
 
+MAX_PHOTO_BYTES = 2 * 1024 * 1024  # 2 MB
 
 class SellerForm(forms.ModelForm):
+   class SellerForm(forms.ModelForm):
     class Meta:
         model = Seller
-        fields = ("full_name", "contact_number", "address", "notes")
+        fields = ("full_name", "contact_number", "address", "notes", "profile_photo")
         widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
 
     def clean_full_name(self):
@@ -20,11 +22,14 @@ class SellerForm(forms.ModelForm):
 
     def clean_contact_number(self):
         number = (self.cleaned_data.get("contact_number") or "").strip()
-        if not number:
-            return None  # optional; NULL keeps the unique rule from clashing (BR-09)
-        if not re.fullmatch(r"[0-9+\-\s()]{7,20}", number):
-            raise forms.ValidationError("Enter a valid contact number (7 to 20 digits, spaces, + or -).")
-        return number
+        return number or None
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get("profile_photo")
+        if isinstance(photo, UploadedFile) and photo.size > MAX_PHOTO_BYTES:
+            raise forms.ValidationError("Photo must be 2 MB or smaller.")
+        return photo
+
 
 
 class TransactionForm(forms.Form):
