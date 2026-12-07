@@ -1,5 +1,6 @@
 """Django settings for TIMBANG (Phase 1: project setup and Account feature)."""
 import os
+from django.core.exceptions import ImproperlyConfigured
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -12,8 +13,15 @@ def env(name, default=None):
     return os.environ.get(name, default)
 
 
-SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
-DEBUG = env("DJANGO_DEBUG", "True").lower() in ("1", "true", "yes")
+DEBUG = env("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
+
+SECRET_KEY = env("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "TimbangCoderVillareal"  
+    else:
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY in your .env file.")
+
 ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
 INSTALLED_APPS = [
@@ -100,3 +108,14 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Security ---
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+
+# Turn this on in .env only when the site is served over HTTPS.
+if env("DJANGO_USE_HTTPS", "False").lower() in ("1", "true", "yes"):
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 3600
