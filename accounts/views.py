@@ -2,12 +2,12 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from transactions.models import Transaction
 
 from .decorators import role_required
-from .forms import LoginForm, ProfileForm, RegistrationForm
+from .forms import LoginForm, ProfileForm, RegistrationForm, RoleForm
 
 User = get_user_model()
 
@@ -97,3 +97,55 @@ def profile_edit(request):
     else:
         form = ProfileForm(instance=request.user)
     return render(request, "accounts/profile_edit.html", {"form": form})
+
+# --- Team management (Owner only) -------------------------------------------
+
+def _other_active_owner_exists(user):
+    """BR-08: the shop must always keep at least one active Owner."""
+    return (
+        User.objects.filter(role=User.Role.OWNER, is_active=True).exclude(pk=user.pk).exists()
+    )
+
+
+@role_required(User.Role.OWNER)
+def team(request):
+    members = User.objects.order_by("-is_active", "full_name")
+    return render(
+        request, "accounts/team.html", {"members": members, "role_choices": User.Role.choices}
+    )
+
+
+@role_required(User.Role.OWNER)
+@require_POST
+def user_toggle(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    if target == request.user:
+        messages.error(request, "You cannot deactivate your own account.")
+    elif target.is_active and target.is_owner and not _other_active_owner_exists(target):
+        messages.error(request, "The shop must keep at least one active Owner.")
+    else:
+        target.is_active = not target.is_active
+        target.save(update_fields=["is_active"])
+        state = "reactivated" if target.is_active else "deactivated"
+        messages.success(request, f"{target.full_name}'s account was {state}.")
+    return redirect("accounts:team")
+
+
+@role_required(User.Role.OWNER)
+@require_POST
+def user_role(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    form = RoleForm(request.POST)
+    if target == request.user:
+        messages.error(request, "You cannot change your own role.")
+    elif not form.is_valid():
+        messages.error(request, "Choose a valid role.")
+    else:
+        new_role = form.cleaned_data["role"]
+        if target.is_owner and new_role != User.Role.OWNER and not _other_active_owner_exists(target):
+            messages.error(request, "The shop must keep at least one active Owner.")
+        else:
+            target.role = new_role
+            target.save(update_fields=["role"])
+            messages.success(request, f"{target.full_name} is now {target.get_role_display()}.")
+    return redirect("accounts:team")
