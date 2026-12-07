@@ -19,6 +19,11 @@ def visible_transactions(user):
     qs = Transaction.objects.select_related("seller", "recorded_by")
     return qs if user.is_owner else qs.filter(recorded_by=user)
 
+def editable_sellers(user):
+    """Owners can edit any seller; Staff only the sellers they created."""
+    qs = Seller.objects.all()
+    return qs if user.is_owner else qs.filter(created_by=user)
+
 
 
 
@@ -42,6 +47,35 @@ def seller_create(request):
     else:
         form = SellerForm()
     return render(request, "transactions/seller_form.html", {"form": form})
+
+@role_required(*BOTH_ROLES)
+def seller_edit(request, pk):
+    seller = get_object_or_404(editable_sellers(request.user), pk=pk)
+    if request.method == "POST":
+        form = SellerForm(request.POST, instance=seller)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Seller {seller.full_name} was updated.")
+            return redirect("transactions:seller_list")
+        messages.error(request, "The seller was not updated. Fix the fields marked below.")
+    else:
+        form = SellerForm(instance=seller)
+    return render(request, "transactions/seller_form.html", {"form": form, "seller": seller})
+
+
+@role_required(User.Role.OWNER)
+@require_POST
+def seller_toggle(request, pk):
+    seller = get_object_or_404(Seller, pk=pk)
+    if seller.status == Seller.Status.ACTIVE:
+        seller.status = Seller.Status.INACTIVE
+        state = "deactivated"
+    else:
+        seller.status = Seller.Status.ACTIVE
+        state = "reactivated"
+    seller.save(update_fields=["status", "updated_at"])
+    messages.success(request, f"Seller {seller.full_name} was {state}.")
+    return redirect("transactions:seller_list")
 
 
 

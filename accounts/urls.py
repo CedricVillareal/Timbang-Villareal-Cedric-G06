@@ -14,4 +14,7 @@ urlpatterns = [
     path("staff/dashboard/", views.staff_dashboard, name="staff_dashboard"),
     path("profile/", views.profile, name="profile"),
     path("profile/edit/", views.profile_edit, name="profile_edit"),
+    path("team/", views.team, name="team"),
+    path("team/users/<int:pk>/toggle/", views.user_toggle, name="user_toggle"),
+    path("team/users/<int:pk>/role/", views.user_role, name="user_role"),
 ]
