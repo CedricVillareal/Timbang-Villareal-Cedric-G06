@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from .validators import phone_validator
 
 class User(AbstractUser):
     """TIMBANG user: one account, exactly one role (BR-01).
