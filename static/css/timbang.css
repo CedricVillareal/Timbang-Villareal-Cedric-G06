@@ -134,3 +134,4 @@ tfoot th { color: var(--ink); font-size: 1rem; border-top: 2px solid var(--ink);
   .two-col { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.live-total { text-align: right; font-size: 1.1rem; margin: .8rem 0 0; }

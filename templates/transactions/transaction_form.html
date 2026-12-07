@@ -4,7 +4,7 @@
 <header class="page-head">
   <div>
     <h1>Record purchase</h1>
-    <p class="sub">Pick the seller and add what they sold. Prices, subtotals and the total are filled in automatically when you save.</p>
+    <p class="sub">Pick the seller and add what they sold. The final prices, subtotals and total are computed by the system when you save.</p>
   </div>
 </header>
 
@@ -25,17 +25,19 @@
       {% endif %}
       <div class="table-wrap">
         <table class="items">
-          <thead><tr><th>Material</th><th>Quantity</th></tr></thead>
+          <thead><tr><th>Material</th><th>Quantity</th><th class="num">Subtotal (estimate)</th></tr></thead>
           <tbody>
           {% for f in formset %}
             <tr>
               <td>{{ f.material }}{% for e in f.material.errors %}<p class="error-text">{{ e }}</p>{% endfor %}</td>
               <td>{{ f.quantity }}{% for e in f.quantity.errors %}<p class="error-text">{{ e }}</p>{% endfor %}</td>
+              <td class="num js-subtotal">-</td>
             </tr>
           {% endfor %}
           </tbody>
         </table>
       </div>
+      <p class="live-total">Estimated total: <b>PHP <span id="live-total">0.00</span></b></p>
       <div class="actions">
         <button type="submit" class="btn btn-primary">Save transaction</button>
         <a class="btn btn-ghost" href="{% url 'transactions:list' %}">Cancel</a>
@@ -57,4 +59,44 @@
     </ul>
   </aside>
 </div>
+
+{{ price_map|json_script:"price-data" }}
+<script>
+(function () {
+  var prices = JSON.parse(document.getElementById("price-data").textContent);
+  var rows = document.querySelectorAll("table.items tbody tr");
+  var totalEl = document.getElementById("live-total");
+
+  function money(n) {
+    return n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function update() {
+    var total = 0;
+    rows.forEach(function (row) {
+      var select = row.querySelector("select");
+      var qtyInput = row.querySelector("input");
+      var out = row.querySelector(".js-subtotal");
+      var price = parseFloat(prices[select.value]);
+      var qty = parseFloat(qtyInput.value);
+      if (!isNaN(price) && !isNaN(qty) && qty > 0) {
+        var sub = Math.round(price * qty * 100) / 100;
+        total += sub;
+        out.textContent = money(sub);
+      } else {
+        out.textContent = "-";
+      }
+    });
+    totalEl.textContent = money(total);
+  }
+
+  rows.forEach(function (row) {
+    row.querySelectorAll("select, input").forEach(function (el) {
+      el.addEventListener("input", update);
+      el.addEventListener("change", update);
+    });
+  });
+  update();
+})();
+</script>
 {% endblock %}
