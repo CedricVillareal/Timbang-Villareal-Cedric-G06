@@ -6,6 +6,7 @@ from django.utils import timezone
 from .models import Transaction, TransactionItem
 
 TWO_PLACES = Decimal("0.01")
+MAX_TOTAL = Decimal("9999999999.99")  # the largest value total_amount can store
 
 
 def next_transaction_no(date):
@@ -50,6 +51,8 @@ def record_transaction(*, user, seller, date, items):
             subtotal=subtotal,
         )
         total += subtotal
+    if total > MAX_TOTAL:
+        raise ValueError("The total is too large to save. Split the purchase into smaller transactions.")
     txn.total_amount = total
     txn.save(update_fields=["total_amount"])
     return txn

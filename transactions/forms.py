@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 from decimal import Decimal
 
 from django import forms
@@ -38,8 +39,11 @@ class TransactionForm(forms.Form):
 
     def clean_transaction_date(self):
         date = self.cleaned_data["transaction_date"]
-        if date > timezone.localdate():
+        today = timezone.localdate()
+        if date > today:
             raise forms.ValidationError("The transaction date cannot be in the future.")  # BR-24
+        if date < today - timedelta(days=365):
+            raise forms.ValidationError("The transaction date cannot be more than one year in the past.")
         return date
 
 
@@ -49,8 +53,12 @@ class ItemForm(forms.Form):
         empty_label="Select a material",
     )
     quantity = forms.DecimalField(
-        max_digits=10, decimal_places=2, min_value=Decimal("0.01"),  # BR-18
-        error_messages={"min_value": "Quantity must be greater than zero."},
+        max_digits=10, decimal_places=2,
+        min_value=Decimal("0.01"), max_value=Decimal("100000"),  # BR-18
+        error_messages={
+            "min_value": "Quantity must be greater than zero.",
+            "max_value": "Quantity is too large. The limit is 100,000 per line.",
+        },
     )
 
     def __init__(self, *args, **kwargs):
@@ -80,7 +88,7 @@ class BaseItemFormSet(BaseFormSet):
             raise forms.ValidationError("Add at least one material with a quantity.")  # BR-17
 
 
-ItemFormSet = formset_factory(ItemForm, formset=BaseItemFormSet, extra=5)
+ItemFormSet = formset_factory(ItemForm, formset=BaseItemFormSet, extra=5, max_num=20, absolute_max=20)
 
 
 class VoidForm(forms.Form):
