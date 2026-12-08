@@ -1,12 +1,26 @@
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from .models import Transaction, TransactionItem
+from .models import MaterialPrice, Transaction, TransactionItem
 
 TWO_PLACES = Decimal("0.01")
 MAX_TOTAL = Decimal("9999999999.99")  # the largest value total_amount can store
+
+
+def current_prices_for(date):
+    """One query that returns {material_id: price record in effect on `date`}."""
+    prices = (
+        MaterialPrice.objects.filter(effective_from__lte=date)
+        .filter(Q(effective_to__isnull=True) | Q(effective_to__gte=date))
+        .order_by("material_id", "-effective_from")
+    )
+    result = {}
+    for price in prices:
+        result.setdefault(price.material_id, price)
+    return result
 
 
 def next_transaction_no(date):
@@ -29,16 +43,29 @@ def record_transaction(*, user, seller, date, items):
     alter it (BR-19). Subtotals and the total are computed here (BR-20).
     """
     today = timezone.localdate()
-    txn = Transaction.objects.create(
-        transaction_no=next_transaction_no(date),
-        seller=seller,
-        recorded_by=user,
-        transaction_date=date,
-        total_amount=Decimal("0.00"),
-    )
+
+    # If two people save at the same moment and get the same number, try again.
+    txn = None
+    for _ in range(5):
+        try:
+            with transaction.atomic():
+                txn = Transaction.objects.create(
+                    transaction_no=next_transaction_no(date),
+                    seller=seller,
+                    recorded_by=user,
+                    transaction_date=date,
+                    total_amount=Decimal("0.00"),
+                )
+            break
+        except IntegrityError:
+            continue
+    if txn is None:
+        raise ValueError("Could not create a transaction number. Please try again.")
+
+    current_prices = current_prices_for(today)
     total = Decimal("0.00")
     for material, quantity in items:
-        price = material.price_on(today)
+        price = current_prices.get(material.pk)
         if price is None:
             raise ValueError(f"{material.name} has no current price.")
         subtotal = (quantity * price.price_per_unit).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)

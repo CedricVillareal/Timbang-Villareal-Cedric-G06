@@ -1,6 +1,9 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from .validators import phone_validator
+
+
 class User(AbstractUser):
     """TIMBANG user: one account, exactly one role (BR-01).
 
@@ -20,9 +23,7 @@ class User(AbstractUser):
     full_name = models.CharField(max_length=100)
     email = models.EmailField(max_length=120, unique=True)  # BR-02
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.STAFF)
-    contact_number = models.CharField(
-        max_length=20, blank=True
-    )
+    contact_number = models.CharField(max_length=20, blank=True, validators=[phone_validator])
     profile_photo = models.ImageField(upload_to="profile_photos/", blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
