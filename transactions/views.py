@@ -8,7 +8,7 @@ from accounts.decorators import role_required
 
 from .forms import ItemFormSet, SellerForm, TransactionForm, VoidForm
 from .models import Material, Seller, Transaction
-from .services import record_transaction, void_transaction
+from .services import current_prices_for, record_transaction, void_transaction
 
 User = get_user_model()
 BOTH_ROLES = (User.Role.OWNER, User.Role.STAFF)
@@ -119,8 +119,9 @@ def transaction_create(request):
         form = TransactionForm()
         formset = ItemFormSet(prefix="items")
 
-    today = timezone.localdate()
-    prices = [(m, m.price_on(today)) for m in Material.objects.filter(status=Material.Status.ACTIVE)]
+    current = current_prices_for(timezone.localdate())
+    materials = Material.objects.filter(status=Material.Status.ACTIVE)
+    prices = [(m, current.get(m.pk)) for m in materials]
     price_map = {str(m.pk): str(p.price_per_unit) for m, p in prices if p}
     return render(
         request,
