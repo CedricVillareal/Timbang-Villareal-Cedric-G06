@@ -1,7 +1,10 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.core.files.uploadedfile import UploadedFile
 
 from .models import User
+
+MAX_PHOTO_BYTES = 2 * 1024 * 1024  # 2 MB
 
 
 class EmailUniquenessMixin:
@@ -64,5 +67,13 @@ class ProfileForm(EmailUniquenessMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ("full_name", "email", "contact_number", "profile_photo")
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get("profile_photo")
+        if isinstance(photo, UploadedFile) and photo.size > MAX_PHOTO_BYTES:
+            raise forms.ValidationError("Photo must be 2 MB or smaller.")
+        return photo
+
+
 class RoleForm(forms.Form):
     role = forms.ChoiceField(choices=User.Role.choices)

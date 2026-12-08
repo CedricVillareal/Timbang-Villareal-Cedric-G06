@@ -1,7 +1,12 @@
+from decimal import Decimal
+
 from django.conf import settings
+from django.core.validators import MinLengthValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+
+from accounts.validators import phone_validator
 
 
 class Seller(models.Model):
@@ -11,8 +16,10 @@ class Seller(models.Model):
         ACTIVE = "ACTIVE", "Active"
         INACTIVE = "INACTIVE", "Inactive"
 
-    full_name = models.CharField(max_length=100)
-    contact_number = models.CharField(max_length=20, unique=True, null=True, blank=True)  # BR-09
+    full_name = models.CharField(max_length=100, validators=[MinLengthValidator(2)])
+    contact_number = models.CharField(
+        max_length=20, unique=True, null=True, blank=True, validators=[phone_validator]
+    )  # BR-09
     address = models.CharField(max_length=255, blank=True)
     notes = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
@@ -77,7 +84,9 @@ class MaterialPrice(models.Model):
     """Buying price history for a material (SDD: material_prices)."""
 
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="prices")
-    price_per_unit = models.DecimalField(max_digits=10, decimal_places=2)
+    price_per_unit = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
     effective_from = models.DateField()
     effective_to = models.DateField(null=True, blank=True)
     set_by = models.ForeignKey(
@@ -109,7 +118,9 @@ class Transaction(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="transactions_recorded"
     )
     transaction_date = models.DateField()
-    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    total_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))]
+    )
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.COMPLETED)
     voided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
@@ -141,9 +152,15 @@ class TransactionItem(models.Model):
     transaction = models.ForeignKey(Transaction, on_delete=models.CASCADE, related_name="items")
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="transaction_items")
     price = models.ForeignKey(MaterialPrice, on_delete=models.PROTECT, related_name="transaction_items")
-    quantity = models.DecimalField(max_digits=10, decimal_places=2)
-    unit_price = models.DecimalField(max_digits=10, decimal_places=2)  # snapshot (BR-19)
-    subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+    quantity = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    unit_price = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )  # snapshot (BR-19)
+    subtotal = models.DecimalField(
+        max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))]
+    )
 
     class Meta:
         ordering = ["id"]
